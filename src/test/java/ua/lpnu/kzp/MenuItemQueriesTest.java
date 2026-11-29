@@ -333,4 +333,75 @@ class MenuItemQueriesTest {
                         null,
                         "Борщ"));
     }
+
+    @Test
+    void nestedGroupingCalculatesAveragePriceByCategoryAndKind() {
+        List<MenuItem> data = List.of(
+                new Dish(
+                        "Борщ",
+                        "Основні страви",
+                        100.00,
+                        350,
+                        25),
+                new Dish(
+                        "Вареники",
+                        "Основні страви",
+                        200.00,
+                        300,
+                        20),
+                new Drink(
+                        "Капучино",
+                        "Напої",
+                        80.00,
+                        250,
+                        7),
+                new Drink(
+                        "Лате",
+                        "Напої",
+                        120.00,
+                        300,
+                        8),
+                new Dessert(
+                        "Сирники",
+                        "Десерти",
+                        90.00,
+                        220,
+                        15));
+
+        Map<String, Map<MenuKind, Double>> result =
+                MenuItemQueries.averagePriceByCategoryAndKind(data);
+
+        assertEquals(
+                150.00,
+                result.get("Основні страви")
+                        .get(MenuKind.DISH),
+                0.001);
+
+        assertEquals(
+                100.00,
+                result.get("Напої")
+                        .get(MenuKind.DRINK),
+                0.001);
+
+        assertEquals(
+                90.00,
+                result.get("Десерти")
+                        .get(MenuKind.DESSERT),
+                0.001);
+    }
+
+    @Test
+    void streamQueriesDoNotMutateInputList() {
+        List<MenuItem> original = List.copyOf(items);
+
+        MenuItemQueries.filterByPrepTime(items);
+        MenuItemQueries.names(items);
+        MenuItemQueries.averagePriceByCategory(items);
+        MenuItemQueries.priceStatistics(items);
+        MenuItemQueries.topByPrice(items, 3);
+        MenuItemQueries.findByName(items, "Капучино");
+        MenuItemQueries.averagePriceByCategoryAndKind(items);
+
+        assertEquals(original, items);
+    }
 }

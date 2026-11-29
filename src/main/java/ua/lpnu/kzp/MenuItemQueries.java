@@ -120,6 +120,25 @@ public final class MenuItemQueries {
     }
 
     /**
+     * Групує позиції меню за категорією та типом,
+     * обчислюючи середню ціну для кожної групи.
+     *
+     * @param items список позицій меню
+     * @return категорія -> тип -> середня ціна
+     */
+    public static Map<String, Map<MenuKind, Double>>
+            averagePriceByCategoryAndKind(List<MenuItem> items) {
+
+        return streamOf(items)
+                .collect(Collectors.groupingBy(
+                        MenuItem::getCategory,
+                        Collectors.groupingBy(
+                                MenuItem::getKind,
+                                Collectors.averagingDouble(
+                                        MenuItem::getPrice))));
+    }
+
+    /**
      * Перевіряє список і повертає його як Stream.
      *
      * @param items список позицій меню
