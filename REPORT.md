@@ -3340,23 +3340,23 @@ https://github.com/danya87/cafe-menu/actions
 Фінальний Pull Request:
 
 ```text
-TODO: ВСТАВИТИ ПІСЛЯ СТВОРЕННЯ ФІНАЛЬНОГО PR
+https://github.com/danya87/cafe-menu/pull/24
 ```
 
 Фінальний зелений CI-запуск:
 
 ```text
-TODO: ВСТАВИТИ URL ФІНАЛЬНОГО ACTIONS RUN
+https://github.com/danya87/cafe-menu/actions/runs/46251005997
 ```
 
 JAR artifact:
 
 ```text
-TODO: ВСТАВИТИ URL ACTIONS RUN / ARTIFACT
+https://github.com/danya87/cafe-menu/actions/runs/46251005997
 ```
 
 Git tag `v4.0.0`:
 
 ```text
-TODO: ВСТАВИТИ ПІСЛЯ СТВОРЕННЯ ТЕГУ v4.0.0
+https://github.com/danya87/cafe-menu/releases/tag/v4.0.0
 ```
