@@ -25,6 +25,23 @@ public enum MenuCategory {
         return displayName;
     }
 
+    /**
+     * Відновлює категорію з CSV-представлення.
+     *
+     * @param value текстове значення
+     * @return категорія
+     */
+    public static MenuCategory fromDisplayName(String value) {
+        for (MenuCategory category : values()) {
+            if (category.displayName.equals(value)) {
+                return category;
+            }
+        }
+
+        throw new IllegalArgumentException(
+                "Unknown menu category: " + value);
+    }
+
     @Override
     public String toString() {
         return displayName;
