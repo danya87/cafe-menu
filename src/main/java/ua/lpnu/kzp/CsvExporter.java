@@ -4,86 +4,102 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Універсальний CSV-експортер для об'єктів,
- * поля яких позначені {@link CsvColumn}.
+ * Універсальний CSV-експортер.
  *
  * @param <T> тип об'єктів
  */
-public final class CsvExporter<T> {
+public final class CsvExporter<T>
+        implements Exporter<T> {
 
     private final Class<T> type;
-    private final List<Field> fields;
+    private final AnnotatedFieldResolver fieldResolver;
 
     /**
-     * Створює експортер для заданого типу.
+     * Створює CSV-експортер.
      *
      * @param type клас об'єктів
-     * @throws DataStorageException якщо немає CSV-полів
+     * @throws DataStorageException якщо CSV-поля відсутні
      */
     public CsvExporter(Class<T> type)
+            throws DataStorageException {
+
+        this(
+                type,
+                new AnnotatedFieldResolver());
+    }
+
+    /**
+     * Створює CSV-експортер із заданим resolver.
+     *
+     * @param type клас
+     * @param fieldResolver resolver анотованих полів
+     * @throws DataStorageException якщо поля недоступні
+     */
+    public CsvExporter(
+            Class<T> type,
+            AnnotatedFieldResolver fieldResolver)
             throws DataStorageException {
 
         this.type = Objects.requireNonNull(
                 type,
                 "type cannot be null");
 
-        this.fields = Arrays.stream(type.getDeclaredFields())
-                .filter(field ->
-                        field.isAnnotationPresent(CsvColumn.class))
-                .sorted(Comparator.comparing(Field::getName))
-                .toList();
+        this.fieldResolver =
+                Objects.requireNonNull(
+                        fieldResolver,
+                        "fieldResolver cannot be null");
 
-        if (fields.isEmpty()) {
-            throw new DataStorageException(
-                    "Class "
-                            + type.getName()
-                            + " has no @CsvColumn fields");
-        }
-
-        for (Field field : fields) {
-            if (!field.trySetAccessible()) {
-                throw new DataStorageException(
-                        "Cannot access field: "
-                                + field.getName());
-            }
-        }
+        this.fieldResolver.resolve(type);
     }
 
     /**
      * Формує CSV-заголовок.
      *
-     * @return рядок заголовка
+     * @return заголовок
+     * @throws DataStorageException якщо поля недоступні
      */
-    public String header() {
-        return fields.stream()
+    public String header()
+            throws DataStorageException {
+
+        return fieldResolver.resolve(type)
+                .stream()
                 .map(field ->
-                        field.getAnnotation(CsvColumn.class).value())
+                        field.getAnnotation(
+                                CsvColumn.class).value())
                 .map(CsvExporter::escape)
-                .reduce((left, right) -> left + "," + right)
+                .reduce(
+                        (left, right) ->
+                                left + "," + right)
                 .orElse("");
     }
 
     /**
-     * Перетворює список об'єктів у CSV.
+     * Перетворює список у CSV.
      *
-     * @param items об'єкти для експорту
-     * @return CSV-документ
-     * @throws DataStorageException якщо reflection-доступ завершився помилкою
+     * @param items записи
+     * @return CSV
+     * @throws DataStorageException якщо експорт неможливий
      */
     public String toCsv(List<? extends T> items)
+            throws DataStorageException {
+
+        return export(items);
+    }
+
+    @Override
+    public String export(List<? extends T> items)
             throws DataStorageException {
 
         Objects.requireNonNull(
                 items,
                 "items cannot be null");
 
-        StringBuilder result = new StringBuilder();
+        StringBuilder result =
+                new StringBuilder();
 
         result.append(header());
 
@@ -92,20 +108,17 @@ public final class CsvExporter<T> {
                     item,
                     "CSV item cannot be null");
 
-            result.append(System.lineSeparator());
-            result.append(toRow(item));
+            result.append(
+                    System.lineSeparator());
+
+            result.append(
+                    toRow(item));
         }
 
         return result.toString();
     }
 
-    /**
-     * Записує CSV у файл UTF-8.
-     *
-     * @param path шлях до файла
-     * @param items об'єкти для експорту
-     * @throws DataStorageException якщо файл неможливо записати
-     */
+    @Override
     public void write(
             Path path,
             List<? extends T> items)
@@ -124,7 +137,7 @@ public final class CsvExporter<T> {
 
             Files.writeString(
                     path,
-                    toCsv(items),
+                    export(items),
                     StandardCharsets.UTF_8);
 
         } catch (DataStorageException exception) {
@@ -132,7 +145,8 @@ public final class CsvExporter<T> {
 
         } catch (Exception exception) {
             throw new DataStorageException(
-                    "Cannot write CSV file: " + path,
+                    "Cannot write CSV file: "
+                            + path,
                     exception);
         }
     }
@@ -140,22 +154,32 @@ public final class CsvExporter<T> {
     private String toRow(T item)
             throws DataStorageException {
 
-        StringBuilder row = new StringBuilder();
+        List<Field> fields =
+                fieldResolver.resolve(type);
 
-        for (int index = 0; index < fields.size(); index++) {
+        StringBuilder row =
+                new StringBuilder();
+
+        for (int index = 0;
+                index < fields.size();
+                index++) {
+
             if (index > 0) {
                 row.append(',');
             }
 
-            Field field = fields.get(index);
+            Field field =
+                    fields.get(index);
 
             try {
-                Object value = field.get(item);
+                Object value =
+                        field.get(item);
 
                 row.append(
-                        escape(value == null
-                                ? ""
-                                : value.toString()));
+                        escape(
+                                value == null
+                                        ? ""
+                                        : value.toString()));
 
             } catch (IllegalAccessException exception) {
                 throw new DataStorageException(
@@ -169,10 +193,10 @@ public final class CsvExporter<T> {
     }
 
     /**
-     * Екранує одне CSV-значення.
+     * Екранує CSV-значення.
      *
      * @param value значення
-     * @return CSV-безпечне значення
+     * @return escaped значення
      */
     static String escape(String value) {
         Objects.requireNonNull(
@@ -190,7 +214,9 @@ public final class CsvExporter<T> {
         }
 
         return "\""
-                + value.replace("\"", "\"\"")
+                + value.replace(
+                        "\"",
+                        "\"\"")
                 + "\"";
     }
 }
