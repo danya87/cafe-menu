@@ -1893,3 +1893,1231 @@ cafe-menu/
 ├── README.md
 └── REPORT.md
 ```
+
+
+# Лабораторна робота №5
+
+## Варіант
+
+**5 — Меню кафе**
+
+## Призначення програми
+
+Консольна Java-програма обробляє записи меню кафе з UTF-8 файла.
+
+У лабораторній роботі №5 до проєкту додано параметризоване сховище `Repository<T>`, власний тип помилки `DataStorageException`, анотацію `@CsvColumn`, універсальний рефлексивний CSV-експортер, CSV-parser, імпорт даних і перевірку round-trip.
+
+Додатково реалізовано спільний інтерфейс `Exporter<T>`, JSON-експорт і кешування reflection-полів із фактичним вимірюванням часу роботи.
+
+Предметна модель попередніх лабораторних робіт, параметри командного рядка та зовнішній текстовий звіт залишилися сумісними.
+
+---
+
+## Формат основних вхідних даних
+
+Основний вхідний файл програми збережено з попередніх лабораторних робіт.
+
+Кожний рядок має формат:
+
+```text
+name;category;price;weightG;prepMin
+```
+
+де:
+
+- `name` — назва страви або напою;
+- `category` — категорія;
+- `price` — ціна;
+- `weightG` — вага у грамах;
+- `prepMin` — час приготування у хвилинах.
+
+Приклад:
+
+```text
+Борщ український;Основні страви;145.50;350;25
+```
+
+Вхідний файл за замовчуванням:
+
+```text
+data/input.csv
+```
+
+Вихідний текстовий звіт:
+
+```text
+out/report.txt
+```
+
+---
+
+## Ієрархія MenuItem
+
+`MenuItem` залишається спільним базовим типом для позицій меню.
+
+```text
+MenuItem
+├── Dish
+├── Drink
+└── Dessert
+```
+
+У базовому типі зберігаються:
+
+- `name`;
+- `category`;
+- `price`;
+- `weightG`;
+- `prepMin`;
+- `kind`.
+
+Реалізовано спільну валідацію, поліморфну поведінку, `equals()`, `hashCode()`, sealed-ієрархію та підтримку Stream API з Lab 4.
+
+---
+
+# Збереження даних Lab 5
+
+## Repository<T>
+
+Для збереження об'єктів створено generic-клас:
+
+```java
+Repository<T>
+```
+
+Repository не використовує raw types.
+
+Основні методи:
+
+```java
+add(T item)
+all()
+find(Predicate<? super T> predicate)
+```
+
+`add(T)` додає об'єкт до внутрішньої колекції.
+
+`all()` повертає незмінний snapshot через:
+
+```java
+List.copyOf(...)
+```
+
+Тому зовнішній код не може змінити внутрішній список repository.
+
+`find(...)` виконує типобезпечний пошук за переданим `Predicate`.
+
+Приклад:
+
+```java
+Repository<MenuItemRecord> repository = new Repository<>();
+
+repository.add(item);
+
+List<MenuItemRecord> snapshot = repository.all();
+
+List<MenuItemRecord> drinks =
+        repository.find(
+                item -> item.category() == MenuCategory.DRINK);
+```
+
+---
+
+## DataStorageException
+
+Для помилок шару збереження створено власний checked exception:
+
+```java
+DataStorageException
+```
+
+Він підтримує:
+
+```java
+DataStorageException(String message)
+DataStorageException(String message, Throwable cause)
+```
+
+Початкова причина помилки не поглинається.
+
+Наприклад, при неправильному числовому значенні:
+
+```text
+DataStorageException
+    ↓ cause
+NumberFormatException
+```
+
+При файловій помилці:
+
+```text
+DataStorageException
+    ↓ cause
+IOException
+```
+
+Це дозволяє зберегти як зрозуміле повідомлення рівня storage, так і технічну причину помилки.
+
+---
+
+## MenuItemRecord
+
+Для CSV-збереження використовується окреме незмінне представлення:
+
+```java
+MenuItemRecord
+```
+
+Поля:
+
+```text
+name
+category
+price
+weightGrams
+preparationMinutes
+```
+
+Типи:
+
+```text
+name                 String
+category             MenuCategory
+price                double
+weightGrams          int
+preparationMinutes   int
+```
+
+`MenuItemRecord` реалізовано як Java `record`, тому він автоматично має узгоджені:
+
+```text
+equals()
+hashCode()
+```
+
+Це використовується для round-trip перевірки.
+
+Ключ відновлення для варіанта 5:
+
+```text
+name
+```
+
+---
+
+## MenuCategory
+
+Для категорії запису Lab 5 використовується enum:
+
+```java
+MenuCategory
+```
+
+Значення:
+
+```text
+MAIN_DISH
+DRINK
+DESSERT
+APPETIZER
+```
+
+Їх CSV-представлення:
+
+```text
+Основні страви
+Напої
+Десерти
+Закуски
+```
+
+Для відновлення категорії реалізовано:
+
+```java
+MenuCategory.fromDisplayName(...)
+```
+
+Невідома категорія завершується помилкою, яка зберігається як `cause` у `DataStorageException`.
+
+---
+
+# @CsvColumn
+
+Створено власну анотацію:
+
+```java
+@CsvColumn
+```
+
+Вона оголошена з:
+
+```java
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.FIELD)
+```
+
+і містить:
+
+```java
+String value();
+```
+
+Анотація доступна через reflection під час виконання програми.
+
+Поля `MenuItemRecord` мають такі назви CSV-стовпців:
+
+```text
+name               → назва
+category           → категорія
+price              → ціна
+weightGrams        → вага
+preparationMinutes → час готування
+```
+
+Анотація не виконує експорт сама.
+
+Вона зберігає метадані, які читають exporter-и через reflection.
+
+---
+
+# Детермінований порядок CSV
+
+Порядок полів не залежить від порядку, у якому вони оголошені в класі.
+
+Reflection-поля сортуються за Java-іменами:
+
+```text
+category
+name
+preparationMinutes
+price
+weightGrams
+```
+
+Тому фактичний CSV-заголовок:
+
+```text
+категорія,назва,час готування,ціна,вага
+```
+
+Такий підхід забезпечує однаковий результат на різних JVM та операційних системах.
+
+---
+
+# CsvExporter<T>
+
+Створено універсальний generic-експортер:
+
+```java
+CsvExporter<T>
+```
+
+Він не містить перевірок на:
+
+```java
+MenuItemRecord
+```
+
+або інший конкретний предметний клас.
+
+Exporter працює з будь-яким класом, поля якого позначені:
+
+```java
+@CsvColumn
+```
+
+Reflection використовується для:
+
+- отримання полів;
+- перевірки `@CsvColumn`;
+- отримання назв стовпців;
+- читання значень;
+- формування CSV.
+
+Основні операції:
+
+```java
+header()
+toCsv(...)
+export(...)
+write(...)
+```
+
+---
+
+## CSV escaping
+
+Реалізовано екранування:
+
+- коми;
+- подвійних лапок;
+- `LF`;
+- `CR`;
+- multiline-полів.
+
+Якщо значення містить спеціальні символи, воно береться у подвійні лапки.
+
+Внутрішня лапка подвоюється.
+
+Наприклад:
+
+```text
+Салат "Цезар", класичний
+```
+
+експортується як:
+
+```text
+"Салат ""Цезар"", класичний"
+```
+
+---
+
+## Запис CSV
+
+Файлові операції виконуються через:
+
+```java
+Path
+Files
+```
+
+Кодування задається явно:
+
+```java
+StandardCharsets.UTF_8
+```
+
+При необхідності exporter створює батьківські директорії.
+
+---
+
+# Приклад CSV Lab 5
+
+Для тестового набору з п'яти позицій формується CSV такого вигляду:
+
+```text
+категорія,назва,час готування,ціна,вага
+Основні страви,Борщ український,25,145.5,350
+Напої,Капучино,7,75.0,250
+Десерти,Сирники,15,120.0,220
+Закуски,"Салат ""Цезар"", класичний",12,135.0,200
+Напої,Лимонад,5,60.0,400
+```
+
+Цей приклад перевіряє як звичайні записи, так і CSV escaping.
+
+---
+
+# CsvParser
+
+Для читання CSV створено:
+
+```java
+CsvParser
+```
+
+Parser підтримує:
+
+- звичайні поля;
+- quoted-поля;
+- кому всередині quoted-поля;
+- подвоєні лапки;
+- multiline-поля;
+- `LF`;
+- `CRLF`;
+- повний CSV-документ.
+
+Основні методи:
+
+```java
+parseRecord(...)
+parseDocument(...)
+```
+
+Parser не використовує простий:
+
+```java
+split(",")
+```
+
+оскільки кома може бути частиною значення в лапках.
+
+---
+
+## Некоректний CSV
+
+Parser виявляє, зокрема:
+
+```text
+Unclosed CSV quote
+```
+
+та:
+
+```text
+Unexpected character after closing CSV quote
+```
+
+Такі помилки завершуються через:
+
+```java
+DataStorageException
+```
+
+---
+
+# Імпорт MenuItemRecord
+
+Для предметного відновлення реалізовано:
+
+```java
+MenuItemRecord.fromFields(...)
+MenuItemRecord.fromCsv(...)
+```
+
+`fromFields(...)`:
+
+1. перевіряє кількість полів;
+2. відновлює `MenuCategory`;
+3. перетворює `preparationMinutes` у `int`;
+4. перетворює `price` у `double`;
+5. перетворює `weightGrams` у `int`;
+6. створює новий `MenuItemRecord`;
+7. повторно застосовує предметну валідацію.
+
+---
+
+# MenuItemCsvStorage
+
+Для читання повного CSV-файла створено:
+
+```java
+MenuItemCsvStorage
+```
+
+Читання виконується через:
+
+```java
+Files.readString(path, StandardCharsets.UTF_8)
+```
+
+Перед імпортом перевіряється заголовок:
+
+```text
+категорія,назва,час готування,ціна,вага
+```
+
+Підтримуються:
+
+- звичайний CSV;
+- порожній CSV;
+- файл тільки із заголовком;
+- некоректний заголовок;
+- пошкоджений рядок;
+- файлова помилка.
+
+---
+
+# Round-trip
+
+У Lab 5 перевіряється повний цикл:
+
+```text
+MenuItemRecord
+      ↓
+CsvExporter
+      ↓
+CSV
+      ↓
+CsvParser
+      ↓
+MenuItemRecord.fromFields
+      ↓
+MenuItemRecord
+```
+
+Початковий і відновлений списки порівнюються через:
+
+```java
+equals()
+```
+
+Автоматизований тест підтверджує:
+
+```text
+original.equals(restored) == true
+```
+
+Також перевіряється:
+
+- збереження значень;
+- збереження порядку;
+- збереження ключа `name`;
+- правильне відновлення категорії;
+- правильне відновлення числових полів.
+
+---
+
+# Обробка помилок
+
+Перевіряються такі ситуації:
+
+| Помилка | Результат |
+|---|---|
+| неправильна кількість полів | `DataStorageException` |
+| неправильне число | `DataStorageException` + `NumberFormatException` у cause |
+| невідома категорія | `DataStorageException` + `IllegalArgumentException` у cause |
+| порушення валідації | `DataStorageException` + `IllegalArgumentException` у cause |
+| незакриті лапки | `DataStorageException` |
+| символ після закритих лапок | `DataStorageException` |
+| неправильний CSV-заголовок | `DataStorageException` |
+| відсутній файл | `DataStorageException` + `IOException` у cause |
+
+Помилки не поглинаються порожніми `catch`.
+
+---
+
+# Exporter<T>
+
+У межах додаткового завдання створено спільний generic-інтерфейс:
+
+```java
+Exporter<T>
+```
+
+Основні методи:
+
+```java
+String export(List<? extends T> items)
+void write(Path path, List<? extends T> items)
+```
+
+Інтерфейс реалізують:
+
+```text
+CsvExporter<T>
+JsonExporter<T>
+```
+
+Це дозволяє використовувати різні формати через спільний контракт.
+
+---
+
+# JsonExporter<T>
+
+Другим форматом експорту реалізовано JSON.
+
+```java
+JsonExporter<T>
+```
+
+JSON exporter використовує ті самі:
+
+```java
+@CsvColumn
+```
+
+поля, що і CSV exporter.
+
+Приклад:
+
+```json
+[
+  {"категорія":"Напої","назва":"Капучино","час готування":7,"ціна":75.0,"вага":250}
+]
+```
+
+Реалізовано JSON escaping для:
+
+- `\`;
+- `"`;
+- `\r`;
+- `\n`;
+- `\t`.
+
+Запис JSON також виконується в UTF-8.
+
+---
+
+# AnnotatedFieldResolver
+
+Для винесення reflection-логіки створено:
+
+```java
+AnnotatedFieldResolver
+```
+
+Він:
+
+- знаходить поля з `@CsvColumn`;
+- сортує їх детерміновано;
+- перевіряє reflection-доступ;
+- може працювати без кешу;
+- може кешувати знайдені поля за `Class<?>`.
+
+Методи:
+
+```java
+resolve(...)
+resolveWithoutCache(...)
+clearCache()
+cacheSize()
+```
+
+Для кешу використовується:
+
+```java
+ConcurrentHashMap<Class<?>, List<Field>>
+```
+
+---
+
+# Benchmark reflection-кешу
+
+Для перевірки ефекту кешування створено:
+
+```text
+ReflectionCacheBenchmark
+ReflectionCacheBenchmarkMain
+```
+
+Benchmark виконувався на:
+
+```text
+Records: 5000
+Iterations: 10
+```
+
+Фактичний результат контрольного запуску:
+
+```text
+Without cache: 47.835 ms
+With cache: 8.672 ms
+```
+
+У цьому конкретному запуску кешований варіант був приблизно у 5.5 раза швидшим.
+
+Цей результат не використовується як нестабільна умова unit-тесту.
+
+Автоматизований тест лише перевіряє, що benchmark повертає коректні невід'ємні вимірювання.
+
+Запуск benchmark на Windows:
+
+```powershell
+.\mvnw.cmd exec:java "-Dexec.mainClass=ua.lpnu.kzp.ReflectionCacheBenchmarkMain"
+```
+
+---
+
+# Відмінності від Lab 4
+
+У Lab 4 основний акцент був на Stream API.
+
+У Lab 5 додано:
+
+- `Repository<T>`;
+- immutable snapshot через `List.copyOf`;
+- пошук через `Predicate<? super T>`;
+- `DataStorageException`;
+- підтримку `cause`;
+- `MenuItemRecord`;
+- `MenuCategory`;
+- `@CsvColumn`;
+- runtime reflection;
+- `CsvExporter<T>`;
+- детермінований CSV-заголовок;
+- CSV escaping;
+- UTF-8 запис;
+- `CsvParser`;
+- підтримку quoted і multiline CSV;
+- підтримку LF і CRLF;
+- `fromFields(...)`;
+- `fromCsv(...)`;
+- `MenuItemCsvStorage`;
+- повний round-trip;
+- перевірку файлових та форматних помилок;
+- спільний `Exporter<T>`;
+- `JsonExporter<T>`;
+- `AnnotatedFieldResolver`;
+- reflection cache;
+- benchmark кешування.
+
+Кількість автоматизованих тестів збільшено:
+
+```text
+76 → 141
+```
+
+---
+
+# Сумісність з Lab 4
+
+Додавання storage-шару не змінило попередню зовнішню поведінку програми.
+
+Для того самого:
+
+```text
+data/input.csv
+```
+
+Lab 5 формує:
+
+```text
+Меню кафе — варіант 5
+Коректних записів: 3
+Середня ціна: 113.50
+Найбільша вага: 350 г
+Найдовший час приготування: 25 хв
+```
+
+Отже основні контрольні показники Lab 4 збережено.
+
+---
+
+# Параметри командного рядка
+
+Програма підтримує:
+
+```text
+--help
+--version
+--input <файл>
+--output <файл>
+```
+
+`--help` — виведення довідки.
+
+`--version` — поточна версія програми.
+
+`--input <файл>` — шлях до основного UTF-8 файла.
+
+`--output <файл>` — шлях до текстового звіту.
+
+---
+
+# Maven
+
+Проєкт використовує Maven Wrapper.
+
+## Тести
+
+Windows:
+
+```powershell
+.\mvnw.cmd clean test
+```
+
+macOS / Ubuntu:
+
+```bash
+./mvnw clean test
+```
+
+## Повна перевірка
+
+Windows:
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+macOS / Ubuntu:
+
+```bash
+./mvnw clean verify
+```
+
+## Пакування
+
+Windows:
+
+```powershell
+.\mvnw.cmd clean package
+```
+
+macOS / Ubuntu:
+
+```bash
+./mvnw clean package
+```
+
+Після збірки створюється виконуваний JAR:
+
+```text
+target/lab01-5.0.0.jar
+```
+
+---
+
+# Запуск JAR
+
+Перевірка версії:
+
+```powershell
+java -jar target/lab01-5.0.0.jar --version
+```
+
+Результат:
+
+```text
+5.0.0
+```
+
+Довідка:
+
+```powershell
+java -jar target/lab01-5.0.0.jar --help
+```
+
+Контрольний запуск:
+
+```powershell
+java -jar target/lab01-5.0.0.jar --input data/input.csv --output out/report.txt
+```
+
+Читання UTF-8 звіту у PowerShell:
+
+```powershell
+Get-Content out/report.txt -Encoding UTF8
+```
+
+---
+
+# Версіювання
+
+Єдиним джерелом версії застосунку є:
+
+```text
+pom.xml
+```
+
+Поточна версія:
+
+```text
+5.0.0
+```
+
+Параметр:
+
+```text
+--version
+```
+
+виводить:
+
+```text
+5.0.0
+```
+
+Hardcoded-версія у Java-коді не використовується.
+
+Фінальний Git tag Lab 5:
+
+```text
+v5.0.0
+```
+
+створюється після завершення фінального merge.
+
+---
+
+# Тестування
+
+Для автоматизованого тестування використовується JUnit 5.
+
+Фактична кількість тестів після Lab 5:
+
+```text
+141
+```
+
+Результат:
+
+```text
+Tests run: 141
+Failures: 0
+Errors: 0
+Skipped: 0
+BUILD SUCCESS
+```
+
+## Тести попередніх лабораторних робіт
+
+Збережено:
+
+- `MainTest` — 10;
+- `MenuItemTest` — 20;
+- `MenuItemPolymorphismTest` — 10;
+- `MenuItemEqualityTest` — 11;
+- `MenuItemSealedTest` — 4;
+- `MenuItemQueriesTest` — 21.
+
+Разом до Lab 5:
+
+```text
+76
+```
+
+## Нові тести Lab 5
+
+Додано:
+
+- `RepositoryTest` — 8;
+- `DataStorageExceptionTest` — 2;
+- `MenuItemRecordTest` — 10;
+- `CsvExporterTest` — 11;
+- `CsvParserTest` — 9;
+- `MenuItemRecordCsvTest` — 8;
+- `MenuItemCsvStorageTest` — 6;
+- `AnnotatedFieldResolverTest` — 4;
+- `JsonExporterTest` — 6;
+- `ReflectionCacheBenchmarkTest` — 1.
+
+Разом нових тестів:
+
+```text
+65
+```
+
+Загалом:
+
+```text
+76 + 65 = 141
+```
+
+---
+
+# Що перевіряють тести Lab 5
+
+Автоматизовані тести перевіряють:
+
+- generic `Repository<T>`;
+- `add(T)`;
+- immutable snapshot;
+- незалежність старого snapshot після зміни repository;
+- `find(Predicate<? super T>)`;
+- `null`-перевірки;
+- `DataStorageException`;
+- збереження `cause`;
+- runtime-доступність `@CsvColumn`;
+- `MenuItemRecord`;
+- `MenuCategory`;
+- валідацію полів;
+- детермінований порядок reflection-полів;
+- CSV header;
+- CSV export;
+- escaping коми;
+- escaping лапок;
+- multiline escaping;
+- порожній набір;
+- UTF-8 файл;
+- автоматичне створення директорії;
+- quoted CSV;
+- escaped quotes;
+- multiline CSV;
+- LF;
+- CRLF;
+- незакриті лапки;
+- символ після закритої лапки;
+- `fromFields`;
+- `fromCsv`;
+- неправильну кількість полів;
+- неправильне число;
+- невідому категорію;
+- повторну предметну валідацію;
+- round-trip;
+- збереження ключа `name`;
+- збереження порядку;
+- порожній CSV;
+- CSV лише із заголовком;
+- неправильний заголовок;
+- пошкоджений рядок;
+- файлову помилку;
+- `IOException` у `cause`;
+- JSON export;
+- JSON escaping;
+- спільний `Exporter<T>`;
+- кеш reflection-полів;
+- очищення кешу;
+- benchmark.
+
+---
+
+# Статичний аналіз
+
+Для статичного аналізу використовується SpotBugs.
+
+Він запускається під час:
+
+```text
+verify
+```
+
+Фактичний результат Lab 5:
+
+```text
+BugInstance size is 0
+Error size is 0
+No errors/warnings found
+BUILD SUCCESS
+```
+
+---
+
+# GitHub Actions
+
+Workflow:
+
+```text
+.github/workflows/ci.yml
+```
+
+запускається під час:
+
+```text
+push
+pull_request
+```
+
+Проєкт перевіряється на:
+
+- Ubuntu;
+- Windows;
+- macOS.
+
+Використовується JDK 21 та Maven Wrapper.
+
+CI виконує:
+
+1. checkout;
+2. встановлення JDK;
+3. Maven cache;
+4. `verify`;
+5. усі попередні та нові JUnit-тести;
+6. SpotBugs;
+7. створення виконуваного JAR;
+8. публікацію JAR як artifact.
+
+Після успішної перевірки створюються окремі JAR artifacts для:
+
+```text
+Ubuntu
+Windows
+macOS
+```
+
+---
+
+# Структура проєкту
+
+```text
+cafe-menu/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── .mvn/
+│   └── wrapper/
+│       └── maven-wrapper.properties
+├── data/
+│   └── input.csv
+├── out/
+│   └── report.txt
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── ua/
+│   │   │       └── lpnu/
+│   │   │           └── kzp/
+│   │   │               ├── AnnotatedFieldResolver.java
+│   │   │               ├── AppArguments.java
+│   │   │               ├── ArgumentsParser.java
+│   │   │               ├── CafeMenuController.java
+│   │   │               ├── CsvColumn.java
+│   │   │               ├── CsvExporter.java
+│   │   │               ├── CsvParser.java
+│   │   │               ├── DataStorageException.java
+│   │   │               ├── Dessert.java
+│   │   │               ├── Dish.java
+│   │   │               ├── Drink.java
+│   │   │               ├── Exporter.java
+│   │   │               ├── JsonExporter.java
+│   │   │               ├── Main.java
+│   │   │               ├── MenuCategory.java
+│   │   │               ├── MenuItem.java
+│   │   │               ├── MenuItemCsvStorage.java
+│   │   │               ├── MenuItemQueries.java
+│   │   │               ├── MenuItemRecord.java
+│   │   │               ├── MenuKind.java
+│   │   │               ├── PriceWeight.java
+│   │   │               ├── ProjectVersion.java
+│   │   │               ├── ReflectionCacheBenchmark.java
+│   │   │               └── ReflectionCacheBenchmarkMain.java
+│   │   └── resources/
+│   │       └── version.properties
+│   └── test/
+│       └── java/
+│           └── ua/
+│               └── lpnu/
+│                   └── kzp/
+│                       ├── AnnotatedFieldResolverTest.java
+│                       ├── CsvExporterTest.java
+│                       ├── CsvParserTest.java
+│                       ├── DataStorageExceptionTest.java
+│                       ├── JsonExporterTest.java
+│                       ├── MainTest.java
+│                       ├── MenuItemCsvStorageTest.java
+│                       ├── MenuItemEqualityTest.java
+│                       ├── MenuItemPolymorphismTest.java
+│                       ├── MenuItemQueriesTest.java
+│                       ├── MenuItemRecordCsvTest.java
+│                       ├── MenuItemRecordTest.java
+│                       ├── MenuItemSealedTest.java
+│                       ├── MenuItemTest.java
+│                       ├── ReflectionCacheBenchmarkTest.java
+│                       └── RepositoryTest.java
+├── .editorconfig
+├── .gitattributes
+├── .gitignore
+├── mvnw
+├── mvnw.cmd
+├── pom.xml
+├── README.md
+└── REPORT.md
+```
+
+---
+
+# Результати Lab 5
+
+У лабораторній роботі №5:
+
+- створено `Repository<T>` без raw types;
+- реалізовано immutable snapshot;
+- реалізовано пошук через `Predicate<? super T>`;
+- створено `DataStorageException`;
+- реалізовано збереження `cause`;
+- створено `MenuItemRecord`;
+- створено `MenuCategory`;
+- створено runtime-анотацію `@CsvColumn`;
+- реалізовано generic `CsvExporter<T>`;
+- реалізовано reflection-доступ до полів;
+- реалізовано детермінований порядок CSV;
+- реалізовано CSV escaping;
+- реалізовано UTF-8 read/write;
+- реалізовано `CsvParser`;
+- підтримано quoted, multiline, LF і CRLF;
+- реалізовано `fromFields` і `fromCsv`;
+- реалізовано `MenuItemCsvStorage`;
+- реалізовано повний round-trip;
+- перевірено форматні та файлові помилки;
+- створено спільний `Exporter<T>`;
+- реалізовано `JsonExporter<T>`;
+- реалізовано кеш reflection-полів;
+- виконано benchmark на 5000 записах у 10 ітераціях;
+- отримано `47.835 ms` без кешу та `8.672 ms` з кешем;
+- кількість тестів збільшено до `141`;
+- усі тести проходять;
+- SpotBugs не виявляє дефектів;
+- створюється `lab01-5.0.0.jar`;
+- попередній контрольний результат Lab 4 збережено.
