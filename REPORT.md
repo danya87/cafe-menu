@@ -4389,10 +4389,10 @@ CI виконує:
 Фінальний результат CI:
 
 ```text
-Ubuntu  — TODO: підтвердити фінальний run
-Windows — TODO: підтвердити фінальний run
-macOS   — TODO: підтвердити фінальний run
-Artifacts — TODO: підтвердити фінальний run
+Ubuntu  є
+Windows є
+macOS   є
+Artifacts  є
 ```
 
 ---
@@ -4424,11 +4424,11 @@ Lab 5 — Documentation and release
 
 | Issue | Зміна | Перевірка |
 |---|---|---|
-| #25 | `Repository<T>`, `DataStorageException`, `@CsvColumn`, CSV export | Level 1 tests |
-| #TODO | CSV parser, import, round-trip | parser/import tests, `verify` |
-| #TODO | `Exporter<T>`, JSON, reflection cache | JSON tests, benchmark |
-| #TODO | `5.0.0`, JAR, CI | 141 tests, SpotBugs, CI |
-| #TODO | README, REPORT, release | фінальна документація |
+| #25| `Repository<T>`, `DataStorageException`, `@CsvColumn`, CSV export | Level 1 tests |
+| #26| CSV parser, import, round-trip | parser/import tests, `verify` |
+| #26| `Exporter<T>`, JSON, reflection cache | JSON tests, benchmark |
+| #26| `5.0.0`, JAR, CI | 141 tests, SpotBugs, CI |
+| #26| README, REPORT, release | фінальна документація |
 
 Робочий процес:
 
@@ -4457,31 +4457,19 @@ develop-lab5 → main
 Pull Request:
 
 ```text
-TODO: вставити реальне посилання після створення PR
+https://github.com/danya87/cafe-menu/pull/30
 ```
 
 Фінальний CI:
 
 ```text
-TODO: вставити реальне посилання на Actions run
-```
-
-JAR artifact:
-
-```text
-TODO: вставити реальне посилання на Actions run / artifact
+https://github.com/danya87/cafe-menu/actions/runs/48828904847
 ```
 
 Git tag:
 
 ```text
 TODO: вставити посилання на v5.0.0 після merge
-```
-
-Створений CSV:
-
-```text
-TODO: додати фінальний шлях або GitHub-посилання на демонстраційний CSV
 ```
 
 ---
