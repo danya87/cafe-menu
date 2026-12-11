@@ -4469,7 +4469,7 @@ https://github.com/danya87/cafe-menu/actions/runs/48828904847
 Git tag:
 
 ```text
-TODO: вставити посилання на v5.0.0 після merge
+https://github.com/danya87/cafe-menu/releases/tag/v5.0.0
 ```
 
 ---
@@ -5026,5 +5026,5 @@ https://github.com/danya87/cafe-menu/issues/29
 Git tag `v5.0.0`:
 
 ```text
-TODO: вставити після merge
+https://github.com/danya87/cafe-menu/releases/tag/v5.0.0
 ```
