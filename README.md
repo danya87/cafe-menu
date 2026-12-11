@@ -3121,3 +3121,25 @@ cafe-menu/
 - SpotBugs не виявляє дефектів;
 - створюється `lab01-5.0.0.jar`;
 - попередній контрольний результат Lab 4 збережено.
+
+## Посилання на ресурси проєкту
+
+GitHub-репозиторій:
+
+https://github.com/danya87/cafe-menu
+
+GitHub Actions:
+
+https://github.com/danya87/cafe-menu/actions
+
+Pull Request Lab 5:
+
+https://github.com/danya87/cafe-menu/pull/30
+
+Фінальний CI-запуск:
+
+https://github.com/danya87/cafe-menu/actions/runs/48828187514
+
+Git tag:
+
+TODO: додати після merge

@@ -4999,58 +4999,44 @@ target/lab01-5.0.0.jar
 
 ---
 
-## Посилання на ресурси
-
-GitHub-репозиторій:
-
-```text
-https://github.com/danya87/cafe-menu
-```
-
-GitHub Actions:
-
-```text
-https://github.com/danya87/cafe-menu/actions
-```
-
-Issue Level 1:
-
-```text
-https://github.com/danya87/cafe-menu/issues/25
-```
-
-Інші Issues:
-
-```text
-TODO: вставити реальні номери/посилання
-```
+| Issue | Зміна | Перевірка |
+|---|---|---|
+| #25 | Level 1: `Repository<T>`, `DataStorageException`, `@CsvColumn`, CSV export | базові storage/export tests |
+| #26 | Level 2: CSV parser, import and round-trip | parser/import tests, round-trip |
+| #27 | Star task: `Exporter<T>`, JSON і reflection cache | JSON tests, benchmark |
+| #28 | Level 3: version `5.0.0`, CI and JAR artifacts | 141 tests, SpotBugs, CI |
+| #29 | Documentation and release | README, REPORT, фінальна документація |
 
 Фінальний Pull Request:
 
 ```text
-TODO: вставити реальне посилання після створення PR
+https://github.com/danya87/cafe-menu/pull/30
 ```
 
 Фінальний зелений CI-запуск:
 
 ```text
-TODO: вставити реальне посилання
+https://github.com/danya87/cafe-menu/actions/runs/48828187514
 ```
 
 JAR artifact:
 
 ```text
-TODO: вставити посилання на фінальний Actions run / artifact
+https://github.com/danya87/cafe-menu/actions/runs/48828187514
+```
+
+Issues:
+
+```text
+https://github.com/danya87/cafe-menu/issues/25
+https://github.com/danya87/cafe-menu/issues/26
+https://github.com/danya87/cafe-menu/issues/27
+https://github.com/danya87/cafe-menu/issues/28
+https://github.com/danya87/cafe-menu/issues/29
 ```
 
 Git tag `v5.0.0`:
 
 ```text
 TODO: вставити після merge
-```
-
-Створений CSV:
-
-```text
-TODO: вставити фінальний шлях або GitHub-посилання
 ```
