@@ -33,6 +33,8 @@ exclude = [
     "dist",
     ".venv",
     ".venv-*",
+    "README.md",
+    "REPORT.md",
 ]
 
 [tool.ruff.lint]
