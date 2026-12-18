@@ -26,7 +26,7 @@ def test_lf_line_endings(tmp_path: Path) -> None:
     """LF CSV is parsed correctly."""
     path = write_bytes(
         tmp_path,
-        ("name,category,price,weight,minutes\nКапучино,Напої,75.0,250,7\n").encode("utf-8"),
+        ("name,category,price,weight,minutes\nКапучино,Напої,75.0,250,7\n").encode(),
     )
 
     records = load_records(path)
@@ -39,7 +39,7 @@ def test_crlf_line_endings(tmp_path: Path) -> None:
     """CRLF CSV is parsed correctly."""
     path = write_bytes(
         tmp_path,
-        ("name,category,price,weight,minutes\r\nКапучино,Напої,75.0,250,7\r\n").encode("utf-8"),
+        ("name,category,price,weight,minutes\r\nКапучино,Напої,75.0,250,7\r\n").encode(),
     )
 
     records = load_records(path)

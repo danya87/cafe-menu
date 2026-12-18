@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import csv
 import math
+from collections.abc import Iterator
 from pathlib import Path
-from typing import TypeAlias
 
 from kzp_lab06.errors import DataError
 
-MenuRecord: TypeAlias = dict[str, str | float | int]
+MenuRecord = dict[str, str | float | int]
 
 REQUIRED_FIELDS = [
     "name",
@@ -100,8 +100,8 @@ def _parse_int(
     return result
 
 
-def load_records(path: Path) -> list[MenuRecord]:
-    """Load and validate cafe menu records from a UTF-8 CSV file."""
+def iter_records(path: Path) -> Iterator[MenuRecord]:
+    """Yield validated cafe menu records one by one from a UTF-8 CSV file."""
     try:
         with path.open("r", encoding="utf-8", newline="") as file:
             reader = csv.DictReader(file, strict=True)
@@ -114,8 +114,6 @@ def load_records(path: Path) -> list[MenuRecord]:
                     f"Некоректний CSV-заголовок: очікується {','.join(REQUIRED_FIELDS)}"
                 )
 
-            records: list[MenuRecord] = []
-
             try:
                 for row in reader:
                     line_number = reader.line_num
@@ -126,15 +124,33 @@ def load_records(path: Path) -> list[MenuRecord]:
                             line_number=line_number,
                         )
 
-                    record: MenuRecord = {
-                        "name": _required_text(row, "name", line_number),
-                        "category": _required_text(row, "category", line_number),
-                        "price": _parse_float(row, "price", line_number),
-                        "weight": _parse_int(row, "weight", line_number),
-                        "minutes": _parse_int(row, "minutes", line_number),
+                    yield {
+                        "name": _required_text(
+                            row,
+                            "name",
+                            line_number,
+                        ),
+                        "category": _required_text(
+                            row,
+                            "category",
+                            line_number,
+                        ),
+                        "price": _parse_float(
+                            row,
+                            "price",
+                            line_number,
+                        ),
+                        "weight": _parse_int(
+                            row,
+                            "weight",
+                            line_number,
+                        ),
+                        "minutes": _parse_int(
+                            row,
+                            "minutes",
+                            line_number,
+                        ),
                     }
-
-                    records.append(record)
 
             except csv.Error as error:
                 raise DataError(
@@ -142,9 +158,12 @@ def load_records(path: Path) -> list[MenuRecord]:
                     line_number=reader.line_num,
                 ) from error
 
-            return records
-
     except DataError:
         raise
     except OSError as error:
         raise DataError(f"Не вдалося прочитати файл '{path}'") from error
+
+
+def load_records(path: Path) -> list[MenuRecord]:
+    """Load all validated cafe menu records into memory."""
+    return list(iter_records(path))
