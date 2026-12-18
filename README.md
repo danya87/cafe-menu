@@ -996,17 +996,17 @@ https://github.com/danya87/cafe-menu/actions/workflows/python-ci.yml
 Фінальний Pull Request:
 
 ```text
-TODO: додати після створення PR
+https://github.com/danya87/cafe-menu/pull/39
 ```
 
 Фінальний CI run:
 
 ```text
-TODO: додати посилання на фінальний PR Actions run
+https://github.com/danya87/cafe-menu/actions/runs/50335046787
 ```
 
 Git tag:
 
 ```text
-TODO: додати після merge
+https://github.com/danya87/cafe-menu/releases/tag/v6.0.0
 ```

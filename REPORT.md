@@ -12,8 +12,6 @@
 
 **Основна операційна система для локальної розробки:** Windows 11.
 
-**Локальна версія Python:** TODO — вставити фактичний результат `python --version`.
-
 **Версія Python у GitHub Actions:** 3.12.
 
 **Версія Python-пакета:** 6.0.0.
@@ -1009,7 +1007,7 @@ https://github.com/danya87/cafe-menu/actions
 Фінальний CI run:
 
 ```text
-TODO: вставити URL фінального CI run
+https://github.com/danya87/cafe-menu/actions/runs/50335046787
 ```
 
 ---
@@ -1032,14 +1030,14 @@ python
 
 | Issue | Етап | Перевірка |
 |---|---|---|
-| #TODO | Prepare Python project | `.venv`, `pyproject.toml`, smoke tests |
-| #TODO | CSV loader and validation | loader tests, `DataError` |
-| #TODO | Analysis, report and CLI | analysis/report/CLI tests |
-| #TODO | Extend CSV tests and code quality | edge cases, Ruff |
-| #TODO | Wheel and reproducible installation | wheel, `.venv-wheel`, `pip check` |
-| #TODO | Star task: streaming and benchmark | generator, `itertools`, benchmark |
-| #TODO | Python CI and wheel artifacts | 3 ОС, 3 artifacts |
-| #TODO | Documentation and release | README, REPORT, PR, tag |
+| #31 | Prepare Python project | `.venv`, `pyproject.toml`, smoke tests |
+| #32 | CSV loader and validation | loader tests, `DataError` |
+| #33 | Analysis, report and CLI | analysis/report/CLI tests |
+| #34 | Extend CSV tests and code quality | edge cases, Ruff |
+| #35 | Wheel and reproducible installation | wheel, `.venv-wheel`, `pip check` |
+| #36 | Star task: streaming and benchmark | generator, `itertools`, benchmark |
+| #37 | Python CI and wheel artifacts | 3 ОС, 3 artifacts |
+| #38 | Documentation and release | README, REPORT, PR, tag |
 
 Робочий процес:
 
@@ -1070,7 +1068,7 @@ develop-lab6 → python
 URL:
 
 ```text
-TODO: вставити після створення PR
+https://github.com/danya87/cafe-menu/pull/39
 ```
 
 ---
@@ -1659,29 +1657,29 @@ https://github.com/danya87/cafe-menu/actions/workflows/python-ci.yml
 Issues:
 
 ```text
-TODO: вставити фактичні номери Issues Lab 6
+https://github.com/danya87/cafe-menu/issues
 ```
 
 Фінальний Pull Request:
 
 ```text
-TODO: вставити після створення PR
+https://github.com/danya87/cafe-menu/pull/39
 ```
 
 Фінальний зелений CI:
 
 ```text
-TODO: вставити посилання на фінальний Actions run
+https://github.com/danya87/cafe-menu/actions/runs/50335046787
 ```
 
 Wheel artifacts:
 
 ```text
-TODO: вставити посилання на фінальний Actions run
+https://github.com/danya87/cafe-menu/actions/runs/50335046787
 ```
 
 Git tag `v6.0.0`:
 
 ```text
-TODO: вставити після merge
+https://github.com/danya87/cafe-menu/releases/tag/v6.0.0
 ```
